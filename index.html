@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASCII Video Studio — Client-Side Video to ASCII Converter</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#09090b',
+              panel: '#111114',
+              border: '#27272a',
+              accent: '#22d3ee',
+              accentDim: 'rgba(34, 211, 238, 0.14)',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom minimalist dark scrollbars & range sliders */
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 9999px;
+      background: #27272a;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 14px;
+      width: 14px;
+      border-radius: 50%;
+      background: #22d3ee;
+      margin-top: -5px;
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      box-shadow: 0 0 0 5px rgba(34, 211, 238, 0.25);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 4px;
+      border-radius: 9999px;
+      background: #27272a;
+    }
+    input[type="range"]::-moz-range-thumb {
+      height: 14px;
+      width: 14px;
+      border: none;
+      border-radius: 50%;
+      background: #22d3ee;
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
+    }
+
+    .drag-active {
+      border-color: #22d3ee !important;
+      background-color: rgba(34, 211, 238, 0.08) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#09090b]/90 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center font-mono text-cyan-400 font-bold text-sm">
+          @#
+        </div>
+        <div class="leading-tight">
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white">ASCII Video Studio</h1>
+          <p class="text-[11px] font-mono text-zinc-500 hidden sm:block">100% client-side · HTML5 Canvas renderer</p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="toggleSidebarBtn" type="button"
+          class="lg:hidden px-3 py-1.5 rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+          </svg>
+          Controls
+        </button>
+
+        <button id="headerUploadBtn" type="button"
+          class="px-3 py-1.5 rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          </svg>
+          <span class="hidden sm:inline">Upload Video</span>
+          <span class="sm:hidden">Upload</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Status Toast / Notification Box (No alert() used) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto flex flex-col lg:flex-row">
+
+    <!-- Center Viewport: Stage + Playback Controls -->
+    <section class="flex-1 flex flex-col min-w-0 p-4 sm:p-6 gap-4">
+
+      <!-- Canvas / Empty Upload Stage -->
+      <div id="stageContainer"
+        class="relative flex-1 min-h-[380px] sm:min-h-[480px] rounded-2xl border border-zinc-800/90 bg-black flex items-center justify-center overflow-hidden shadow-2xl">
+
+        <!-- Empty State / Drag & Drop Zone -->
+        <div id="dropZone"
+          class="w-full h-full flex flex-col items-center justify-center p-8 text-center border-2 border-dashed border-zinc-800 rounded-2xl cursor-pointer transition hover:border-zinc-700 hover:bg-zinc-950/60">
+          <div class="w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-5 shadow-inner">
+            <svg class="w-7 h-7 text-cyan-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+          </div>
+          <h2 class="text-lg sm:text-xl font-semibold text-white mb-2">Drop a video to convert to ASCII</h2>
+          <p class="text-sm text-zinc-400 max-w-md mb-6">
+            Supports <span class="font-mono text-zinc-200">MP4</span>, <span class="font-mono text-zinc-200">WebM</span>, and <span class="font-mono text-zinc-200">MOV</span>.
+            Everything renders locally inside your browser—your video is never uploaded to any server.
+          </p>
+          <span class="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-semibold text-sm transition shadow-lg shadow-cyan-500/20">
+            Choose Video File
+          </span>
+
+          <div class="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-xl w-full text-left">
+            <div class="p-3 rounded-xl bg-zinc-900/50 border border-zinc-800/70">
+              <div class="font-mono text-[11px] text-cyan-400 mb-1">01 / UPLOAD</div>
+              <div class="text-xs text-zinc-400">Pick any clip from your device to start live rendering.</div>
+            </div>
+            <div class="p-3 rounded-xl bg-zinc-900/50 border border-zinc-800/70">
+              <div class="font-mono text-[11px] text-cyan-400 mb-1">02 / TUNE</div>
+              <div class="text-xs text-zinc-400">Switch B&amp;W or Color, adjust resolution, contrast &amp; reveal.</div>
+            </div>
+            <div class="p-3 rounded-xl bg-zinc-900/50 border border-zinc-800/70">
+              <div class="font-mono text-[11px] text-cyan-400 mb-1">03 / EXPORT</div>
+              <div class="text-xs text-zinc-400">Record to WebM with audio or save any frame as PNG.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ASCII Output Canvas (hidden until video loaded) -->
+        <canvas id="asciiCanvas" class="hidden max-w-full max-h-full object-contain"></canvas>
+
+        <!-- Recording Indicator Badge -->
+        <div id="recordingBadge"
+          class="hidden absolute top-4 left-4 px-3 py-1.5 rounded-full bg-red-500/20 border border-red-500/50 backdrop-blur-md flex items-center gap-2 text-xs font-mono text-red-300">
+          <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+          <span>REC · <span id="recPercent">0</span>%</span>
+        </div>
+
+        <!-- Live Info Overlay Badge -->
+        <div id="infoBadge"
+          class="hidden absolute top-4 right-4 px-2.5 py-1 rounded-lg bg-zinc-900/75 border border-zinc-700/60 backdrop-blur-md font-mono text-[11px] text-zinc-300">
+          -- cols · --x--
+        </div>
+
+        <!-- Hidden File Input & Source Video & Sampling Canvas -->
+        <input id="fileInput" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" class="hidden" />
+        <video id="sourceVideo" playsinline crossorigin="anonymous" class="hidden"></video>
+        <canvas id="sampleCanvas" class="hidden"></canvas>
+      </div>
+
+      <!-- Playback & Export Bar -->
+      <div class="rounded-2xl border border-zinc-800/90 bg-[#111114] p-4 flex flex-col gap-3">
+
+        <!-- Export Progress Bar (visible only while recording) -->
+        <div id="exportProgressWrap" class="hidden flex-col gap-1.5 pb-2 border-b border-zinc-800/80">
+          <div class="flex items-center justify-between text-xs font-mono">
+            <span class="text-cyan-400">Recording ASCII video in real time…</span>
+            <span id="exportProgressText" class="text-zinc-300">0%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+            <div id="exportProgressBar" class="h-full bg-cyan-400 transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Timeline Scrubber -->
+        <div class="flex items-center gap-3">
+          <span id="currentTimeLabel" class="font-mono text-xs text-zinc-400 w-12 text-right tabular-nums">00:00</span>
+          <input id="timelineSlider" type="range" min="0" max="100" step="0.01" value="0" disabled class="flex-1 disabled:opacity-40" />
+          <span id="durationLabel" class="font-mono text-xs text-zinc-400 w-12 tabular-nums">00:00</span>
+        </div>
+
+        <!-- Buttons Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <!-- Playback Controls -->
+          <div class="flex items-center gap-2">
+            <button id="playPauseBtn" type="button" disabled
+              class="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-white disabled:opacity-35 disabled:cursor-not-allowed text-zinc-950 font-semibold text-xs flex items-center gap-1.5 transition">
+              <svg id="playIcon" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <svg id="pauseIcon" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+              </svg>
+              <span id="playPauseLabel">Play</span>
+            </button>
+
+            <button id="restartBtn" type="button" disabled
+              class="px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-35 disabled:cursor-not-allowed text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+              Restart
+            </button>
+
+            <button id="muteBtn" type="button" disabled
+              class="p-2 rounded-xl border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-35 disabled:cursor-not-allowed text-zinc-300 transition" title="Toggle Mute">
+              <svg id="volOnIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+              </svg>
+              <svg id="volOffIcon" class="w-4 h-4 hidden text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6l4.72-4.72a.75.75 0 011.28.531V19.94a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.506-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.395C2.806 8.757 3.63 8.25 4.51 8.25H6.75z" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Export Controls -->
+          <div class="flex items-center gap-2">
+            <button id="savePngBtn" type="button" disabled
+              class="px-3.5 py-2 rounded-xl border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-35 disabled:cursor-not-allowed text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition">
+              <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+              </svg>
+              Save Frame as PNG
+            </button>
+
+            <button id="recordBtn" type="button" disabled
+              class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-35 disabled:cursor-not-allowed text-zinc-950 font-semibold text-xs flex items-center gap-1.5 transition shadow-md shadow-cyan-500/15">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+              <span id="recordBtnLabel">Record &amp; Download Video</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Controls Sidebar -->
+    <aside id="controlsSidebar"
+      class="hidden lg:flex w-full lg:w-[330px] shrink-0 border-t lg:border-t-0 lg:border-l border-zinc-800/80 bg-[#111114] flex-col p-5 gap-6 overflow-y-auto">
+
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-mono uppercase tracking-widest text-zinc-400">Studio Controls</h2>
+        <button id="resetControlsBtn" type="button" class="text-[11px] font-mono text-cyan-400 hover:text-cyan-300 transition">
+          Reset Defaults
+        </button>
+      </div>
+
+      <!-- Mode Toggle -->
+      <div class="flex flex-col gap-2">
+        <label class="text-xs font-medium text-zinc-300">Render Mode</label>
+        <div class="grid grid-cols-2 p-1 rounded-xl bg-zinc-950 border border-zinc-800">
+          <button id="modeBwBtn" type="button"
+            class="py-2 rounded-lg text-xs font-semibold transition bg-zinc-800 text-white shadow">
+            Black &amp; White
+          </button>
+          <button id="modeColorBtn" type="button"
+            class="py-2 rounded-lg text-xs font-semibold transition text-zinc-400 hover:text-zinc-200">
+            Color
+          </button>
+        </div>
+      </div>
+
+      <!-- Character Size / Resolution (Columns) -->
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <label for="colsSlider" class="text-xs font-medium text-zinc-300">Resolution (Columns)</label>
+          <span id="colsValue" class="font-mono text-xs text-cyan-400 tabular-nums">100</span>
+        </div>
+        <input id="colsSlider" type="range" min="50" max="200" step="2" value="100" class="w-full" />
+        <div class="flex justify-between text-[10px] font-mono text-zinc-500">
+          <span>50 (Bigger)</span>
+          <span>200 (Sharper)</span>
+        </div>
+      </div>
+
+      <!-- Font Size / Cell Scale -->
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <label for="cellScaleSlider" class="text-xs font-medium text-zinc-300">Font / Cell Scale</label>
+          <span id="cellScaleValue" class="font-mono text-xs text-cyan-400 tabular-nums">12 px</span>
+        </div>
+        <input id="cellScaleSlider" type="range" min="8" max="20" step="1" value="12" class="w-full" />
+        <div class="flex justify-between text-[10px] font-mono text-zinc-500">
+          <span>8 px (Compact)</span>
+          <span>20 px (Crisp HD)</span>
+        </div>
+      </div>
+
+      <!-- Contrast -->
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <label for="contrastSlider" class="text-xs font-medium text-zinc-300">Contrast</label>
+          <span id="contrastValue" class="font-mono text-xs text-cyan-400 tabular-nums">1.20</span>
+        </div>
+        <input id="contrastSlider" type="range" min="0.8" max="2.5" step="0.05" value="1.2" class="w-full" />
+        <div class="flex justify-between text-[10px] font-mono text-zinc-500">
+          <span>0.8 (Soft)</span>
+          <span>2.5 (High Pop)</span>
+        </div>
+      </div>
+
+      <!-- Center-Out Radial Reveal -->
+      <div class="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/80 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <label for="revealToggle" class="text-xs font-medium text-zinc-200 block">Center-Out Radial Reveal</label>
+            <span class="text-[11px] text-zinc-500">Cinematic iris bloom opening</span>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="revealToggle" type="checkbox" class="sr-only peer" />
+            <div class="w-9 h-5 bg-zinc-800 rounded-full peer peer-checked:bg-cyan-500 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+          </label>
+        </div>
+
+        <div id="revealDurationWrap" class="flex flex-col gap-2 pt-1 opacity-50 transition-opacity">
+          <div class="flex items-center justify-between">
+            <label for="revealDurationSlider" class="text-xs text-zinc-400">Reveal Duration</label>
+            <span id="revealDurationValue" class="font-mono text-xs text-cyan-400 tabular-nums">3.0 s</span>
+          </div>
+          <input id="revealDurationSlider" type="range" min="0" max="8" step="0.5" value="3.0" class="w-full" />
+        </div>
+      </div>
+
+      <!-- Custom Character Set -->
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <label for="charSetInput" class="text-xs font-medium text-zinc-300">Character Ramp (Dark → Bright)</label>
+          <button id="resetRampBtn" type="button" class="text-[10px] font-mono text-zinc-500 hover:text-cyan-400 transition">
+            Default
+          </button>
+        </div>
+        <input id="charSetInput" type="text"
+          class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-cyan-500 focus:outline-none font-mono text-xs text-zinc-200 tracking-wider" />
+        <p class="text-[11px] text-zinc-500 leading-relaxed">
+          Leftmost characters map to dark shadows; rightmost characters map to bright highlights.
+        </p>
+      </div>
+
+      <!-- Loaded File Details -->
+      <div id="fileInfoCard" class="hidden mt-auto p-3.5 rounded-xl bg-zinc-950 border border-zinc-800/80 text-[11px] font-mono text-zinc-400 flex flex-col gap-1">
+        <div class="text-zinc-200 font-semibold truncate" id="fileNameLabel">--</div>
+        <div id="fileMetaLabel">--</div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      // ---------- Default Configuration ----------
+      const DEFAULT_RAMP = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+
+      const state = {
+        mode: 'bw',              // 'bw' | 'color'
+        cols: 100,               // 50 - 200
+        cellScale: 12,           // 8 - 20 (height in px; width = cellScale * 0.62)
+        contrast: 1.2,           // 0.8 - 2.5
+        revealEnabled: false,
+        revealDuration: 3.0,     // 0 - 8 seconds
+        charRamp: DEFAULT_RAMP,
+        videoLoaded: false,
+        isRecording: false,
+        animationFrameId: null,
+        mediaRecorder: null,
+        recordedChunks: [],
+        audioCtx: null,
+        audioDest: null,
+        audioSource: null,
+        fileName: 'ascii-video'
+      };
+
+      // ---------- DOM Elements ----------
+      const fileInput = document.getElementById('fileInput');
+      const dropZone = document.getElementById('dropZone');
+      const headerUploadBtn = document.getElementById('headerUploadBtn');
+      const toggleSidebarBtn = document.getElementById('toggleSidebarBtn');
+      const controlsSidebar = document.getElementById('controlsSidebar');
+
+      const sourceVideo = document.getElementById('sourceVideo');
+      const asciiCanvas = document.getElementById('asciiCanvas');
+      const sampleCanvas = document.getElementById('sampleCanvas');
+      const asciiCtx = asciiCanvas.getContext('2d', { alpha: false });
+      const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+
+      const infoBadge = document.getElementById('infoBadge');
+      const recordingBadge = document.getElementById('recordingBadge');
+      const recPercent = document.getElementById('recPercent');
+      const exportProgressWrap = document.getElementById('exportProgressWrap');
+      const exportProgressBar = document.getElementById('exportProgressBar');
+      const exportProgressText = document.getElementById('exportProgressText');
+
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const playIcon = document.getElementById('playIcon');
+      const pauseIcon = document.getElementById('pauseIcon');
+      const playPauseLabel = document.getElementById('playPauseLabel');
+      const restartBtn = document.getElementById('restartBtn');
+      const muteBtn = document.getElementById('muteBtn');
+      const volOnIcon = document.getElementById('volOnIcon');
+      const volOffIcon = document.getElementById('volOffIcon');
+      const timelineSlider = document.getElementById('timelineSlider');
+      const currentTimeLabel = document.getElementById('currentTimeLabel');
+      const durationLabel = document.getElementById('durationLabel');
+
+      const savePngBtn = document.getElementById('savePngBtn');
+      const recordBtn = document.getElementById('recordBtn');
+      const recordBtnLabel = document.getElementById('recordBtnLabel');
+
+      const modeBwBtn = document.getElementById('modeBwBtn');
+      const modeColorBtn = document.getElementById('modeColorBtn');
+      const colsSlider = document.getElementById('colsSlider');
+      const colsValue = document.getElementById('colsValue');
+      const cellScaleSlider = document.getElementById('cellScaleSlider');
+      const cellScaleValue = document.getElementById('cellScaleValue');
+      const contrastSlider = document.getElementById('contrastSlider');
+      const contrastValue = document.getElementById('contrastValue');
+      const revealToggle = document.getElementById('revealToggle');
+      const revealDurationWrap = document.getElementById('revealDurationWrap');
+      const revealDurationSlider = document.getElementById('revealDurationSlider');
+      const revealDurationValue = document.getElementById('revealDurationValue');
+      const charSetInput = document.getElementById('charSetInput');
+      const resetRampBtn = document.getElementById('resetRampBtn');
+      const resetControlsBtn = document.getElementById('resetControlsBtn');
+
+      const fileInfoCard = document.getElementById('fileInfoCard');
+      const fileNameLabel = document.getElementById('fileNameLabel');
+      const fileMetaLabel = document.getElementById('fileMetaLabel');
+      const toastContainer = document.getElementById('toastContainer');
+
+      // Initialize ramp input
+      charSetInput.value = DEFAULT_RAMP;
+
+      // ---------- Utility: Toast Notification ----------
+      function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        const colors = type === 'error'
+          ? 'bg-red-950/90 border-red-700/70 text-red-200'
+          : type === 'success'
+            ? 'bg-emerald-950/90 border-emerald-700/70 text-emerald-200'
+            : 'bg-zinc-900/95 border-zinc-700/70 text-zinc-100';
+
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-300 ${colors}`;
+        toast.textContent = message;
+        toastContainer.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      // ---------- Utility: Format Time (MM:SS) ----------
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '00:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      // ---------- Sidebar Mobile Toggle ----------
+      toggleSidebarBtn.addEventListener('click', () => {
+        controlsSidebar.classList.toggle('hidden');
+        controlsSidebar.classList.toggle('flex');
+      });
+
+      // ---------- Upload Handling ----------
+      function triggerFilePicker() {
+        fileInput.click();
+      }
+
+      dropZone.addEventListener('click', triggerFilePicker);
+      headerUploadBtn.addEventListener('click', triggerFilePicker);
+
+      ['dragenter', 'dragover'].forEach(evt => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('drag-active');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evt => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('drag-active');
+        });
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0) {
+          handleVideoFile(files[0]);
+        }
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) {
+          handleVideoFile(file);
+        }
+      });
+
+      function handleVideoFile(file) {
+        if (state.isRecording) {
+          stopRecording();
+        }
+        const validTypes = ['video/mp4', 'video/webm', 'video/quicktime'];
+        const extOk = /\.(mp4|webm|mov)$/i.test(file.name);
+        if (!validTypes.includes(file.type) && !extOk) {
+          showToast('Please select a valid MP4, WebM, or MOV video file.', 'error');
+          return;
+        }
+
+        if (sourceVideo.src) {
+          URL.revokeObjectURL(sourceVideo.src);
+        }
+
+        const url = URL.createObjectURL(file);
+        state.fileName = file.name.replace(/\.[^/.]+$/, '') || 'ascii-video';
+        sourceVideo.src = url;
+        sourceVideo.load();
+
+        fileNameLabel.textContent = file.name;
+        fileMetaLabel.textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB · Loading…`;
+        fileInfoCard.classList.remove('hidden');
+      }
+
+      sourceVideo.addEventListener('loadedmetadata', () => {
+        state.videoLoaded = true;
+        dropZone.classList.add('hidden');
+        asciiCanvas.classList.remove('hidden');
+        infoBadge.classList.remove('hidden');
+
+        playPauseBtn.disabled = false;
+        restartBtn.disabled = false;
+        muteBtn.disabled = false;
+        timelineSlider.disabled = false;
+        savePngBtn.disabled = false;
+        recordBtn.disabled = false;
+
+        timelineSlider.max = sourceVideo.duration || 0;
+        durationLabel.textContent = formatTime(sourceVideo.duration);
+        fileMetaLabel.textContent = `${sourceVideo.videoWidth}×${sourceVideo.videoHeight} · ${formatTime(sourceVideo.duration)}`;
+
+        updateCanvasDimensions();
+        sourceVideo.currentTime = 0;
+        renderFrame();
+        showToast('Video loaded! Press Play to start.', 'success');
+      });
+
+      sourceVideo.addEventListener('error', () => {
+        showToast('Could not decode this video format in your browser.', 'error');
+      });
+
+      // ---------- Sizing the Sampling & ASCII Canvases ----------
+      function updateCanvasDimensions() {
+        if (!state.videoLoaded || !sourceVideo.videoWidth) return;
+
+        const cols = state.cols;
+        const cellH = state.cellScale;
+        const cellW = cellH * 0.62; // monospace aspect correction
+        const aspect = sourceVideo.videoHeight / sourceVideo.videoWidth;
+        const rows = Math.max(10, Math.round(cols * aspect * (cellW / cellH)));
+
+        sampleCanvas.width = cols;
+        sampleCanvas.height = rows;
+
+        // Ensure even dimensions for cleaner video encoding
+        let outW = Math.round(cols * cellW);
+        let outH = Math.round(rows * cellH);
+        if (outW % 2 !== 0) outW += 1;
+        if (outH % 2 !== 0) outH += 1;
+
+        asciiCanvas.width = outW;
+        asciiCanvas.height = outH;
+
+        infoBadge.textContent = `${cols}×${rows} chars · ${outW}×${outH}px`;
+      }
+
+      // ---------- Core Brightness-Mapped ASCII Renderer ----------
+      function renderFrame() {
+        if (!state.videoLoaded) return;
+
+        const cols = sampleCanvas.width;
+        const rows = sampleCanvas.height;
+        const outW = asciiCanvas.width;
+        const outH = asciiCanvas.height;
+        const cellW = outW / cols;
+        const cellH = outH / rows;
+        const ramp = state.charRamp.length > 0 ? state.charRamp : DEFAULT_RAMP;
+        const rampLen = ramp.length;
+        const contrast = state.contrast;
+        const isColor = state.mode === 'color';
+
+        // Draw current video frame to tiny sampling canvas
+        sampleCtx.drawImage(sourceVideo, 0, 0, cols, rows);
+        const frameData = sampleCtx.getImageData(0, 0, cols, rows).data;
+
+        // Clear output canvas to pure black
+        asciiCtx.fillStyle = '#000000';
+        asciiCtx.fillRect(0, 0, outW, outH);
+
+        // Configure monospace font
+        const fontSize = Math.max(6, Math.round(cellH * 1.05));
+        asciiCtx.font = `600 ${fontSize}px "JetBrains Mono", ui-monospace, monospace`;
+        asciiCtx.textBaseline = 'top';
+        asciiCtx.textAlign = 'left';
+
+        // Radial reveal calculation
+        let revealProgress = 1.0;
+        if (state.revealEnabled && state.revealDuration > 0) {
+          const raw = Math.min(1.0, sourceVideo.currentTime / state.revealDuration);
+          revealProgress = 1.0 - Math.pow(1.0 - raw, 2.0); // smooth ease-out
+        }
+        const halfCols = cols / 2;
+        const halfRows = rows / 2;
+        const maxDist = Math.sqrt(halfCols * halfCols + halfRows * halfRows);
+        const revealRadius = revealProgress * maxDist;
+
+        if (!isColor) {
+          asciiCtx.fillStyle = '#f4f4f5';
+        }
+
+        for (let y = 0; y < rows; y++) {
+          const py = y * cellH;
+          const dy = y - halfRows;
+
+          for (let x = 0; x < cols; x++) {
+            // Skip cells outside the iris reveal circle
+            if (revealProgress < 1.0) {
+              const dx = x - halfCols;
+              const dist = Math.sqrt(dx * dx + dy * dy);
+              if (dist > revealRadius) continue;
+            }
+
+            const i = (y * cols + x) * 4;
+            const r = frameData[i];
+            const g = frameData[i + 1];
+            const b = frameData[i + 2];
+
+            // Perceived luminance (0 - 1)
+            let lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+            // Apply contrast curve around midpoint
+            lum = Math.max(0, Math.min(1, (lum - 0.5) * contrast + 0.5));
+
+            const charIdx = Math.min(rampLen - 1, Math.floor(lum * rampLen));
+            const ch = ramp[charIdx];
+            if (ch === ' ') continue;
+
+            if (isColor) {
+              // Subtle boost so colored characters pop vividly on pure black
+              const br = Math.min(255, Math.round(r * 1.15 + 15));
+              const bg = Math.min(255, Math.round(g * 1.15 + 15));
+              const bb = Math.min(255, Math.round(b * 1.15 + 15));
+              asciiCtx.fillStyle = `rgb(${br},${bg},${bb})`;
+            }
+
+            asciiCtx.fillText(ch, x * cellW, py);
+          }
+        }
+      }
+
+      // ---------- Animation Loop ----------
+      function loop() {
+        if (!sourceVideo.paused && !sourceVideo.ended) {
+          renderFrame();
+          timelineSlider.value = sourceVideo.currentTime;
+          currentTimeLabel.textContent = formatTime(sourceVideo.currentTime);
+
+          if (state.isRecording && sourceVideo.duration > 0) {
+            const pct = Math.min(100, Math.round((sourceVideo.currentTime / sourceVideo.duration) * 100));
+            recPercent.textContent = pct;
+            exportProgressText.textContent = `${pct}%`;
+            exportProgressBar.style.width = `${pct}%`;
+          }
+          state.animationFrameId = requestAnimationFrame(loop);
+        } else {
+          state.animationFrameId = null;
+        }
+      }
+
+      function startLoop() {
+        if (!state.animationFrameId) {
+          state.animationFrameId = requestAnimationFrame(loop);
+        }
+      }
+
+      // ---------- Playback Controls ----------
+      function updatePlayButtonUI() {
+        const playing = !sourceVideo.paused && !sourceVideo.ended;
+        playIcon.classList.toggle('hidden', playing);
+        pauseIcon.classList.toggle('hidden', !playing);
+        playPauseLabel.textContent = playing ? 'Pause' : 'Play';
+      }
+
+      playPauseBtn.addEventListener('click', () => {
+        if (!state.videoLoaded) return;
+        if (sourceVideo.paused || sourceVideo.ended) {
+          if (sourceVideo.ended) sourceVideo.currentTime = 0;
+          sourceVideo.play().catch(() => showToast('Playback blocked by browser.', 'error'));
+        } else {
+          sourceVideo.pause();
+        }
+      });
+
+      sourceVideo.addEventListener('play', () => {
+        updatePlayButtonUI();
+        startLoop();
+      });
+
+      sourceVideo.addEventListener('pause', () => {
+        updatePlayButtonUI();
+        renderFrame();
+      });
+
+      sourceVideo.addEventListener('ended', () => {
+        updatePlayButtonUI();
+        if (state.isRecording) {
+          stopRecording();
+        }
+      });
+
+      restartBtn.addEventListener('click', () => {
+        if (!state.videoLoaded) return;
+        sourceVideo.currentTime = 0;
+        timelineSlider.value = 0;
+        currentTimeLabel.textContent = '00:00';
+        renderFrame();
+      });
+
+      muteBtn.addEventListener('click', () => {
+        sourceVideo.muted = !sourceVideo.muted;
+        volOnIcon.classList.toggle('hidden', sourceVideo.muted);
+        volOffIcon.classList.toggle('hidden', !sourceVideo.muted);
+      });
+
+      timelineSlider.addEventListener('input', () => {
+        if (!state.videoLoaded) return;
+        const t = parseFloat(timelineSlider.value);
+        sourceVideo.currentTime = t;
+        currentTimeLabel.textContent = formatTime(t);
+      });
+
+      sourceVideo.addEventListener('seeked', () => {
+        renderFrame();
+      });
+
+      // ---------- Sidebar Control Listeners ----------
+      function setMode(mode) {
+        state.mode = mode;
+        if (mode === 'bw') {
+          modeBwBtn.className = 'py-2 rounded-lg text-xs font-semibold transition bg-zinc-800 text-white shadow';
+          modeColorBtn.className = 'py-2 rounded-lg text-xs font-semibold transition text-zinc-400 hover:text-zinc-200';
+        } else {
+          modeColorBtn.className = 'py-2 rounded-lg text-xs font-semibold transition bg-cyan-500 text-zinc-950 shadow';
+          modeBwBtn.className = 'py-2 rounded-lg text-xs font-semibold transition text-zinc-400 hover:text-zinc-200';
+        }
+        renderFrame();
+      }
+
+      modeBwBtn.addEventListener('click', () => setMode('bw'));
+      modeColorBtn.addEventListener('click', () => setMode('color'));
+
+      colsSlider.addEventListener('input', () => {
+        state.cols = parseInt(colsSlider.value, 10);
+        colsValue.textContent = state.cols;
+        updateCanvasDimensions();
+        renderFrame();
+      });
+
+      cellScaleSlider.addEventListener('input', () => {
+        state.cellScale = parseInt(cellScaleSlider.value, 10);
+        cellScaleValue.textContent = `${state.cellScale} px`;
+        updateCanvasDimensions();
+        renderFrame();
+      });
+
+      contrastSlider.addEventListener('input', () => {
+        state.contrast = parseFloat(contrastSlider.value);
+        contrastValue.textContent = state.contrast.toFixed(2);
+        renderFrame();
+      });
+
+      revealToggle.addEventListener('change', () => {
+        state.revealEnabled = revealToggle.checked;
+        revealDurationWrap.classList.toggle('opacity-50', !state.revealEnabled);
+        renderFrame();
+      });
+
+      revealDurationSlider.addEventListener('input', () => {
+        state.revealDuration = parseFloat(revealDurationSlider.value);
+        revealDurationValue.textContent = `${state.revealDuration.toFixed(1)} s`;
+        renderFrame();
+      });
+
+      charSetInput.addEventListener('input', () => {
+        state.charRamp = charSetInput.value || DEFAULT_RAMP;
+        renderFrame();
+      });
+
+      resetRampBtn.addEventListener('click', () => {
+        charSetInput.value = DEFAULT_RAMP;
+        state.charRamp = DEFAULT_RAMP;
+        renderFrame();
+      });
+
+      resetControlsBtn.addEventListener('click', () => {
+        setMode('bw');
+        state.cols = 100;
+        colsSlider.value = 100;
+        colsValue.textContent = '100';
+        state.cellScale = 12;
+        cellScaleSlider.value = 12;
+        cellScaleValue.textContent = '12 px';
+        state.contrast = 1.2;
+        contrastSlider.value = 1.2;
+        contrastValue.textContent = '1.20';
+        state.revealEnabled = false;
+        revealToggle.checked = false;
+        revealDurationWrap.classList.add('opacity-50');
+        state.revealDuration = 3.0;
+        revealDurationSlider.value = 3.0;
+        revealDurationValue.textContent = '3.0 s';
+        state.charRamp = DEFAULT_RAMP;
+        charSetInput.value = DEFAULT_RAMP;
+        updateCanvasDimensions();
+        renderFrame();
+        showToast('Controls reset to defaults.');
+      });
+
+      // ---------- Save Frame as PNG ----------
+      savePngBtn.addEventListener('click', () => {
+        if (!state.videoLoaded) return;
+        try {
+          const link = document.createElement('a');
+          link.download = `${state.fileName}-ascii-frame.png`;
+          link.href = asciiCanvas.toDataURL('image/png');
+          link.click();
+          showToast('Saved current frame as PNG!', 'success');
+        } catch (err) {
+          showToast('Unable to save frame.', 'error');
+        }
+      });
+
+      // ---------- Record & Download Video (WebM with Audio) ----------
+      function getSupportedMimeType() {
+        const types = [
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm;codecs=vp9',
+          'video/webm;codecs=vp8',
+          'video/webm'
+        ];
+        return types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+      }
+
+      function stopRecording() {
+        if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+          state.mediaRecorder.stop();
+        }
+        state.isRecording = false;
+        recordingBadge.classList.add('hidden');
+        exportProgressWrap.classList.add('hidden');
+        recordBtnLabel.textContent = 'Record & Download Video';
+        recordBtn.classList.remove('bg-red-500', 'hover:bg-red-400', 'text-white');
+        recordBtn.classList.add('bg-cyan-500', 'hover:bg-cyan-400', 'text-zinc-950');
+      }
+
+      recordBtn.addEventListener('click', () => {
+        if (!state.videoLoaded) return;
+        if (state.isRecording) {
+          sourceVideo.pause();
+          stopRecording();
+          return;
+        }
+
+        if (typeof MediaRecorder === 'undefined') {
+          showToast('MediaRecorder is not supported in this browser.', 'error');
+          return;
+        }
+
+        try {
+          const canvasStream = asciiCanvas.captureStream(30);
+          const tracks = [...canvasStream.getVideoTracks()];
+
+          // Attempt to capture original video audio track
+          try {
+            if (!state.audioCtx) {
+              state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+              state.audioSource = state.audioCtx.createMediaElementSource(sourceVideo);
+              state.audioDest = state.audioCtx.createMediaStreamDestination();
+              state.audioSource.connect(state.audioDest);
+              state.audioSource.connect(state.audioCtx.destination);
+            }
+            if (state.audioCtx.state === 'suspended') {
+              state.audioCtx.resume();
+            }
+            const audioTracks = state.audioDest.stream.getAudioTracks();
+            tracks.push(...audioTracks);
+          } catch (audioErr) {
+            // Continue silently if browser restricts audio capture
+          }
+
+          const combinedStream = new MediaStream(tracks);
+          const mimeType = getSupportedMimeType();
+          state.recordedChunks = [];
+          state.mediaRecorder = new MediaRecorder(combinedStream, mimeType ? { mimeType } : undefined);
+
+          state.mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) {
+              state.recordedChunks.push(e.data);
+            }
+          };
+
+          state.mediaRecorder.onstop = () => {
+            if (state.recordedChunks.length === 0) return;
+            const blob = new Blob(state.recordedChunks, { type: mimeType || 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${state.fileName}-ascii.webm`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+            showToast('ASCII video downloaded as WebM!', 'success');
+          };
+
+          state.isRecording = true;
+          recordingBadge.classList.remove('hidden');
+          exportProgressWrap.classList.remove('hidden');
+          exportProgressWrap.classList.add('flex');
+          exportProgressBar.style.width = '0%';
+          exportProgressText.textContent = '0%';
+          recPercent.textContent = '0';
+
+          recordBtnLabel.textContent = 'Stop Recording';
+          recordBtn.classList.remove('bg-cyan-500', 'hover:bg-cyan-400', 'text-zinc-950');
+          recordBtn.classList.add('bg-red-500', 'hover:bg-red-400', 'text-white');
+
+          sourceVideo.currentTime = 0;
+          state.mediaRecorder.start(100);
+          sourceVideo.play().catch(() => {
+            stopRecording();
+            showToast('Could not start playback for recording.', 'error');
+          });
+        } catch (err) {
+          stopRecording();
+          showToast('Recording failed to initialize.', 'error');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
